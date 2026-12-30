@@ -1,0 +1,11 @@
+# Compilados
+bin/
+build/
+*.prg
+*.prg.debug.xml
+*.iq
+
+# Clave de desarrollador: nunca se sube
+developer_key*
+*.der
+*.pem

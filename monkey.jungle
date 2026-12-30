@@ -1,0 +1,5 @@
+project.manifest = manifest.xml
+
+# El código no declara tipos: 0 = sin comprobación de tipos.
+# En VS Code, deja "Monkey C: Type Check Level" en "Default".
+project.typecheck = 0

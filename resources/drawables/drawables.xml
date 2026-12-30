@@ -1,0 +1,17 @@
+<drawables>
+    <bitmap id="Despejado" filename="despejado.png"/>
+    <bitmap id="DespejadoNoche" filename="despejado_noche.png"/>
+    <bitmap id="Parcial" filename="parcial.png"/>
+    <bitmap id="Nubes" filename="nubes.png"/>
+    <bitmap id="Lluvia" filename="lluvia.png"/>
+    <bitmap id="Nieve" filename="nieve.png"/>
+    <bitmap id="Tormenta" filename="tormenta.png"/>
+    <bitmap id="Niebla" filename="niebla.png"/>
+    <bitmap id="Viento" filename="viento.png"/>
+    <bitmap id="Corazon" filename="corazon.png"/>
+    <bitmap id="Pasos" filename="pasos.png"/>
+    <bitmap id="Gota" filename="gota.png"/>
+    <bitmap id="AstroSol" filename="astro_sol.png"/>
+    <bitmap id="AstroLuna" filename="astro_luna.png"/>
+    <bitmap id="LauncherIcon" filename="icono.png"/>
+</drawables>
