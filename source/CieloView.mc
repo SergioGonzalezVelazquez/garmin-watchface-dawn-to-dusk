@@ -19,13 +19,14 @@ class CieloView extends WatchUi.WatchFace {
     const CX = 195;
     const HORIZONTE = 203;     // altura de la línea del horizonte
     const RADIO = 170;         // radio del arco del sol
+    const BORDE = 14;          // anchura del fundido a negro del borde
 
     // Distancia del borde superior del texto a su línea base, por fuente
     const BASE_HORA = 99;
     const BASE_VALOR = 28;
     const BASE_DATO = 24;
-    const BASE_SOL = 20;
-    const BASE_ETIQUETA = 18;
+    const BASE_SOL = 21;
+    const BASE_ETIQUETA = 19;
 
     // ---- Colores (cámbialos a tu gusto) ----
     const C_BLANCO = 0xFFFFFF;
@@ -55,8 +56,10 @@ class CieloView extends WatchUi.WatchFace {
 
     // ---- Estado ----
     var _reposo = false;
-    var _capa = null;          // fondo ya dibujado, se rehace cada minuto
-    var _capaMinuto = -1;
+    var _filas = null;         // color de cada línea del fondo, se recalcula cada minuto
+    var _colores = [0, 0, 0, 0, 0];
+    var _estrellas = 0.0;
+    var _filasMinuto = -1;
     var _fHora;
     var _fHoraFina;
     var _fValor;
@@ -98,11 +101,6 @@ class CieloView extends WatchUi.WatchFace {
         _iGota = WatchUi.loadResource(Rez.Drawables.Gota);
         _iSol = WatchUi.loadResource(Rez.Drawables.AstroSol);
         _iLuna = WatchUi.loadResource(Rez.Drawables.AstroLuna);
-        try {
-            _capa = Graphics.createBufferedBitmap({ :width => ANCHO, :height => ANCHO }).get();
-        } catch (e) {
-            _capa = null;      // sin memoria: se dibuja directamente
-        }
         suscribir();
     }
 
@@ -219,7 +217,7 @@ class CieloView extends WatchUi.WatchFace {
             leerDatos();
             _datosMinuto = minuto;
             if (antes[0] != _orto || antes[1] != _ocaso) {
-                _capaMinuto = -1;
+                _filasMinuto = -1;
             }
         }
 
@@ -227,18 +225,11 @@ class CieloView extends WatchUi.WatchFace {
         var orto = (_orto != null) ? _orto : 480;
         var ocaso = (_ocaso != null) ? _ocaso : 1200;
 
-        if (_capa != null) {
-            if (_capaMinuto != minuto) {
-                var c = _capa.getDc();
-                c.setAntiAlias(true);
-                dibujarFondo(c, minuto, orto, ocaso);
-                _capaMinuto = minuto;
-            }
-            dc.drawBitmap(0, 0, _capa);
-        } else {
-            dibujarFondo(dc, minuto, orto, ocaso);
+        if (_filasMinuto != minuto) {
+            calcularFondo(minuto, orto, ocaso);
+            _filasMinuto = minuto;
         }
-
+        dibujarFondo(dc, minuto, orto, ocaso);
         dibujarHora(dc, ahora);
         dibujarTiempo(dc, minuto, orto, ocaso);
         dibujarEstado(dc);
@@ -256,7 +247,7 @@ class CieloView extends WatchUi.WatchFace {
         dc.drawText(CX + dx, 80 - BASE_DATO + dy, _fDato, textoFecha(), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    function dibujarFondo(dc, minuto, orto, ocaso) {
+    function calcularFondo(minuto, orto, ocaso) {
         var tiempos = [orto - 90, orto - 45, orto + 10, orto + 90, (orto + ocaso) / 2,
                        ocaso - 120, ocaso - 25, ocaso + 25, ocaso + 90];
         var paletas = [NOCHE, ALBA, AMANECER, DIA, MEDIODIA, DIA, ATARDECER, CREPUSCULO, NOCHE];
@@ -278,21 +269,38 @@ class CieloView extends WatchUi.WatchFace {
             c[i] = mezclar(a[i], b[i], f);
         }
 
-        // Cielo y suelo, línea a línea
+        var filas = new [ANCHO];
         for (var y = 0; y < HORIZONTE; y++) {
-            dc.setColor(colorCielo(c, y), Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(0, y, ANCHO, 1);
+            filas[y] = colorCielo(c, y);
         }
         for (var y = HORIZONTE; y < ANCHO; y++) {
-            dc.setColor(mezclar(c[4], 0x04070D, (y - HORIZONTE) / 187.0), Graphics.COLOR_TRANSPARENT);
+            filas[y] = mezclar(c[4], 0x04070D, (y - HORIZONTE) / 187.0);
+        }
+        _filas = filas;
+        _colores = c;
+        _estrellas = estrellas;
+    }
+
+    function dibujarFondo(dc, minuto, orto, ocaso) {
+        var c = _colores;
+        for (var y = 0; y < ANCHO; y++) {
+            dc.setColor(_filas[y], Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(0, y, ANCHO, 1);
         }
 
-        if (estrellas > 0.05) {
+        if (_estrellas > 0.05) {
             for (var i = 0; i < ESTRELLAS.size(); i += 2) {
-                dc.setColor(mezclar(colorCielo(c, ESTRELLAS[i + 1]), C_BLANCO, 0.65 * estrellas), Graphics.COLOR_TRANSPARENT);
+                dc.setColor(mezclar(_filas[ESTRELLAS[i + 1]], C_BLANCO, 0.65 * _estrellas), Graphics.COLOR_TRANSPARENT);
                 dc.fillRectangle(ESTRELLAS[i], ESTRELLAS[i + 1], 2, 2);
             }
+        }
+
+        // El borde se funde a negro para que no se note el marco del reloj
+        dc.setPenWidth(2);
+        for (var i = 0; i < BORDE; i++) {
+            var opaco = (255 * (BORDE - i) / BORDE).toNumber();
+            dc.setStroke(Graphics.createColor(opaco, 0, 0, 0));
+            dc.drawCircle(CX, CX, CX - i);
         }
 
         // Arco y horizonte
@@ -300,7 +308,7 @@ class CieloView extends WatchUi.WatchFace {
         dc.setColor(mezclar(c[1], C_BLANCO, 0.35), Graphics.COLOR_TRANSPARENT);
         dc.drawArc(CX, HORIZONTE, RADIO, Graphics.ARC_CLOCKWISE, 180, 0);
         dc.setColor(mezclar(c[3], C_BLANCO, 0.4), Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(0, HORIZONTE - 1, ANCHO, 2);
+        dc.fillRectangle(BORDE, HORIZONTE - 1, ANCHO - 2 * BORDE, 2);
 
         // Parte recorrida: del amanecer al ocaso, o del ocaso al amanecer
         var dia = esDeDia(minuto, orto, ocaso);
