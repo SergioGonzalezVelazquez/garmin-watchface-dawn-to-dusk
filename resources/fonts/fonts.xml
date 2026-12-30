@@ -1,9 +1,7 @@
 <fonts>
     <font id="Hora" filename="hora.fnt" antialias="true"/>
-    <font id="HoraFina" filename="hora_fina.fnt" antialias="true"/>
-    <font id="Grande" filename="grande.fnt" antialias="true"/>
-    <font id="Media" filename="media.fnt" antialias="true"/>
-    <font id="Temp" filename="temp.fnt" antialias="true"/>
+    <font id="Minuto" filename="minuto.fnt" antialias="true"/>
+    <font id="Fina" filename="fina.fnt" antialias="true"/>
     <font id="Dato" filename="dato.fnt" antialias="true"/>
-    <font id="Sol" filename="sol.fnt" antialias="true"/>
+    <font id="Fecha" filename="fecha.fnt" antialias="true"/>
 </fonts>

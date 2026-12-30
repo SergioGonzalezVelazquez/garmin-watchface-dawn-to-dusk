@@ -10,69 +10,91 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
-// Esfera "Cielo" para el Garmin Venu 4 de 41 mm (390 x 390).
+// Esfera "Dawn to Dusk" para el Garmin Venu 4 de 41 mm (390 x 390).
 // Todas las posiciones están en píxeles de esa pantalla.
 class CieloView extends WatchUi.WatchFace {
 
     // ---- Medidas ----
     const ANCHO = 390;
     const CX = 195;
-    const HORIZONTE = 203;     // altura de la línea del horizonte
-    const RADIO = 170;         // radio del arco del sol
-    const BORDE = 14;          // anchura del fundido a negro del borde
+    const CIELO_Y = 192;       // donde empieza el resplandor del cielo
+    const HORIZONTE = 304;
+    const SUELO_Y = 362;       // por debajo, todo negro
+    const HORA_X = 128;        // centro de la hora y los minutos
+    const ICONO_X = 233;       // centro de los iconos
+    const DATO_X = 259;        // donde empiezan los datos
 
     // Distancia del borde superior del texto a su línea base, por fuente
-    const BASE_HORA = 99;
-    const BASE_GRANDE = 40;
-    const BASE_MEDIA = 32;
-    const BASE_TEMP = 30;
-    const BASE_DATO = 25;
-    const BASE_SOL = 19;
+    const BASE_HORA = 124;
+    const BASE_DATO = 34;
+    const BASE_FECHA = 26;
 
     // ---- Colores (cámbialos a tu gusto) ----
     const C_BLANCO = 0xFFFFFF;
-    const C_FECHA = 0xF1EEEA;
-    const C_SUAVE = 0xDEDAD5;
-    const C_LLUVIA = 0x9FD8FF;
+    const C_HORA = 0xAEB4BB;
+    const C_FECHA = 0xC9CDD2;
     const C_BODY = 0x7FE0B0;
-    const C_SOL = 0xFFCB8A;
-    const C_LUNA = 0xC3CEEB;
 
-    // Paletas: cielo arriba, medio, bajo y horizonte; y color del suelo
-    const NOCHE      = [0x050817, 0x101638, 0x2A2550, 0x43315F, 0x12142B];
-    const ALBA       = [0x060A1E, 0x14264F, 0x35507F, 0x8A7FA0, 0x111A2E];
-    const AMANECER   = [0x16264D, 0x5A4A78, 0xB8655C, 0xFFC078, 0x2A2233];
-    const DIA        = [0x0D3565, 0x2A679B, 0x4C88AE, 0x8FB3C4, 0x16304A];
-    const MEDIODIA   = [0x0F3F73, 0x2468A0, 0x3F82B0, 0x8DBBD3, 0x16324A];
-    const ATARDECER  = [0x1D1B45, 0x6B2F5C, 0xC4543C, 0xFFA24D, 0x2F1B30];
-    const CREPUSCULO = [0x080C24, 0x232A5C, 0x5A3E72, 0xB0627A, 0x1C1833];
+    // Paletas del paisaje: cielo alto, medio y horizonte; y color de las montañas
+    const NOCHE      = [0x0C1230, 0x232C62, 0x4A5296, 0x161C42];
+    const ALBA       = [0x1A1B48, 0x4F4480, 0xB07A98, 0x33284F];
+    const AMANECER   = [0x7A4A7E, 0xFF9A6A, 0xFFD9A0, 0x5B3A5C];
+    const MANANA     = [0x35507F, 0x7FA3BE, 0xE3D3B4, 0x35506E];
+    const DIA        = [0x103A68, 0x2F7FBC, 0x8CC4E4, 0x1A4A70];
+    const TARDE      = [0x3A4478, 0xA9849A, 0xF2CB92, 0x46406A];
+    const ATARDECER  = [0x6A2A62, 0xF0603F, 0xFFC36B, 0x5A2648];
+    const CREPUSCULO = [0x241A52, 0x7A3A72, 0xD07A78, 0x3A2048];
 
-    // Estrellas: x, y, x, y...
-    const ESTRELLAS = [
-        70, 84, 88, 62, 104, 96, 118, 40, 131, 66, 146, 22, 158, 52, 166, 94,
-        181, 30, 207, 48, 222, 16, 236, 70, 249, 38, 262, 92, 274, 58, 291, 78,
-        304, 48, 318, 98, 332, 82, 60, 112, 344, 124, 190, 98, 96, 26, 286, 26
+    // Perfil de las montañas: altura cada 6,1 píxeles, de izquierda a derecha
+    const LEJOS = [
+        286, 288, 286, 291, 293, 296, 295, 296, 299, 302, 304, 307, 308, 305, 302, 303, 304,
+        308, 310, 308, 309, 305, 302, 303, 302, 299, 297, 292, 288, 284, 284, 277, 273, 275,
+        275, 270, 270, 274, 275, 276, 277, 277, 278, 283, 285, 285, 286, 285, 281, 284, 288,
+        290, 295, 296, 297, 297, 301, 301, 299, 296, 295, 294, 294, 293, 293
     ];
+    const MEDIO = [
+        326, 327, 328, 326, 323, 318, 313, 313, 310, 314, 313, 315, 319, 317, 313, 312, 313,
+        312, 308, 305, 306, 303, 304, 299, 295, 294, 296, 295, 294, 294, 295, 297, 296, 301,
+        305, 305, 308, 307, 303, 303, 306, 305, 307, 307, 306, 311, 314, 315, 316, 315, 314,
+        313, 316, 316, 315, 313, 308, 308, 305, 306, 308, 304, 305, 302, 300
+    ];
+    const CERCA = [
+        348, 346, 346, 345, 342, 341, 340, 340, 338, 340, 342, 342, 341, 341, 342, 343, 344,
+        340, 335, 333, 329, 329, 327, 327, 324, 322, 322, 322, 323, 321, 320, 322, 322, 324,
+        324, 326, 327, 328, 328, 331, 331, 331, 330, 328, 325, 327, 329, 328, 328, 327, 326,
+        328, 329, 331, 333, 333, 334, 336, 339, 341, 342, 343, 342, 344, 346
+    ];
+
+    // Estrellas: x, y, tamaño, brillo (0-100) y tono (0 blanco, 1 azul, 2 cálido)
+    const ESTRELLAS = [
+        [131, 50, 2, 55, 1], [250, 31, 2, 64, 0], [33, 134, 2, 93, 0], [212, 29, 2, 95, 2],
+        [26, 172, 2, 96, 0], [34, 195, 3, 71, 1], [21, 220, 2, 56, 0], [237, 49, 3, 53, 1],
+        [205, 49, 3, 53, 2], [277, 54, 2, 54, 1], [314, 64, 3, 87, 2], [36, 246, 2, 80, 2],
+        [111, 45, 2, 86, 2], [43, 216, 3, 71, 0], [183, 42, 2, 75, 0], [190, 20, 2, 91, 0],
+        [36, 153, 2, 81, 2], [154, 22, 3, 56, 0], [257, 64, 3, 86, 1], [160, 46, 3, 100, 0],
+        [133, 31, 3, 76, 0], [43, 107, 3, 51, 0], [220, 64, 2, 62, 0], [294, 65, 3, 69, 2],
+        [92, 52, 2, 65, 2], [232, 23, 2, 95, 0], [269, 37, 2, 63, 1]
+    ];
+    const TONOS = [0xFFFFFF, 0xBFD4FF, 0xFFD9B8];
 
     // ---- Estado ----
     var _reposo = false;
-    var _filas = null;         // color de cada línea del fondo, se recalcula cada minuto
-    var _colores = [0, 0, 0, 0, 0];
+    var _filas = null;         // color de cada línea del cielo, se recalcula cada minuto
+    var _montes = [0, 0, 0];   // color de cada fila de montañas
     var _estrellas = 0.0;
     var _filasMinuto = -1;
+    var _lejos;
+    var _medio;
+    var _cerca;
     var _fHora;
-    var _fHoraFina;
-    var _fGrande;
-    var _fMedia;
-    var _fTemp;
+    var _fMinuto;
+    var _fFina;
     var _fDato;
-    var _fSol;
+    var _fFecha;
     var _iRayo;
     var _iCorazon;
     var _iPasos;
-    var _iGota;
-    var _iSol;
-    var _iLuna;
+    var _iVelo;
     var _iTiempo = null;
     var _iTiempoId = null;
 
@@ -81,9 +103,6 @@ class CieloView extends WatchUi.WatchFace {
     var _orto = null;          // minutos desde medianoche
     var _ocaso = null;
     var _temp = null;
-    var _max = null;
-    var _min = null;
-    var _lluvia = null;
     var _condicion = null;
     var _datosMinuto = -1;
 
@@ -93,18 +112,17 @@ class CieloView extends WatchUi.WatchFace {
 
     function onLayout(dc) {
         _fHora = WatchUi.loadResource(Rez.Fonts.Hora);
-        _fHoraFina = WatchUi.loadResource(Rez.Fonts.HoraFina);
-        _fGrande = WatchUi.loadResource(Rez.Fonts.Grande);
-        _fMedia = WatchUi.loadResource(Rez.Fonts.Media);
-        _fTemp = WatchUi.loadResource(Rez.Fonts.Temp);
+        _fMinuto = WatchUi.loadResource(Rez.Fonts.Minuto);
+        _fFina = WatchUi.loadResource(Rez.Fonts.Fina);
         _fDato = WatchUi.loadResource(Rez.Fonts.Dato);
-        _fSol = WatchUi.loadResource(Rez.Fonts.Sol);
+        _fFecha = WatchUi.loadResource(Rez.Fonts.Fecha);
         _iRayo = WatchUi.loadResource(Rez.Drawables.Rayo);
         _iCorazon = WatchUi.loadResource(Rez.Drawables.Corazon);
         _iPasos = WatchUi.loadResource(Rez.Drawables.Pasos);
-        _iGota = WatchUi.loadResource(Rez.Drawables.Gota);
-        _iSol = WatchUi.loadResource(Rez.Drawables.AstroSol);
-        _iLuna = WatchUi.loadResource(Rez.Drawables.AstroLuna);
+        _iVelo = WatchUi.loadResource(Rez.Drawables.Velo);
+        _lejos = poligonos(LEJOS);
+        _medio = poligonos(MEDIO);
+        _cerca = poligonos(CERCA);
         suscribir();
     }
 
@@ -170,9 +188,6 @@ class CieloView extends WatchUi.WatchFace {
         }
 
         _temp = null;
-        _max = null;
-        _min = null;
-        _lluvia = null;
         _condicion = null;
         var w = Weather.getCurrentConditions();
         if (w != null) {
@@ -180,9 +195,6 @@ class CieloView extends WatchUi.WatchFace {
             var t = w.observationTime;
             if (t == null || Time.now().value() - t.value() < 10800) {
                 _temp = w.temperature;
-                _max = w.highTemperature;
-                _min = w.lowTemperature;
-                _lluvia = w.precipitationChance;
                 _condicion = w.condition;
             }
         }
@@ -233,10 +245,9 @@ class CieloView extends WatchUi.WatchFace {
             calcularFondo(minuto, orto, ocaso);
             _filasMinuto = minuto;
         }
-        dibujarFondo(dc, minuto, orto, ocaso);
+        dibujarFondo(dc);
         dibujarHora(dc, ahora);
-        dibujarTiempo(dc, minuto, orto, ocaso);
-        dibujarDatos(dc);
+        dibujarDatos(dc, esDeDia(minuto, orto, ocaso));
     }
 
     // Pantalla siempre activa: fondo negro, trazo fino y un pequeño
@@ -244,22 +255,24 @@ class CieloView extends WatchUi.WatchFace {
     function dibujarReposo(dc, ahora) {
         var dx = (ahora.min % 5) * 2 - 4;
         var dy = (ahora.min % 7) * 2 - 6;
-        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(CX + dx, 185 - BASE_HORA + dy, _fHoraFina, textoHora(ahora.hour * 60 + ahora.min), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(0x777777, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(CX + dx, 80 - BASE_DATO + dy, _fDato, textoFecha(), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(0x6E7378, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(HORA_X + dx, 158 - BASE_HORA + dy, _fFina, textoHora(ahora.hour), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(0xA8ACB0, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(HORA_X + dx, 262 - BASE_HORA + dy, _fFina, ahora.min.format("%02d"), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(0x666B70, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(CX + dx, 356 - BASE_FECHA + dy, _fFecha, textoFecha(), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     function calcularFondo(minuto, orto, ocaso) {
-        var tiempos = [orto - 90, orto - 45, orto + 10, orto + 60, (orto + ocaso) / 2,
-                       ocaso - 75, ocaso - 20, ocaso + 25, ocaso + 90];
-        var paletas = [NOCHE, ALBA, AMANECER, DIA, MEDIODIA, DIA, ATARDECER, CREPUSCULO, NOCHE];
-        var brillos = [1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.45, 1.0];
+        var tiempos = [orto - 90, orto - 40, orto + 5, orto + 45, orto + 80,
+                       ocaso - 90, ocaso - 50, ocaso - 10, ocaso + 25, ocaso + 90];
+        var paletas = [NOCHE, ALBA, AMANECER, MANANA, DIA, DIA, TARDE, ATARDECER, CREPUSCULO, NOCHE];
+        var brillos = [1.0, 0.6, 0.35, 0.0, 0.0, 0.0, 0.0, 0.2, 0.6, 1.0];
         var a = NOCHE;
         var b = NOCHE;
         var f = 0.0;
         var estrellas = 1.0;
-        for (var i = 0; i < 8; i++) {
+        for (var i = 0; i < 9; i++) {
             if (minuto >= tiempos[i] && minuto < tiempos[i + 1]) {
                 a = paletas[i];
                 b = paletas[i + 1];
@@ -267,159 +280,104 @@ class CieloView extends WatchUi.WatchFace {
                 estrellas = brillos[i] + (brillos[i + 1] - brillos[i]) * f;
             }
         }
-        var c = [0, 0, 0, 0, 0];
-        for (var i = 0; i < 5; i++) {
+        var c = [0, 0, 0, 0];
+        for (var i = 0; i < 4; i++) {
             c[i] = mezclar(a[i], b[i], f);
         }
 
-        var filas = new [ANCHO];
-        for (var y = 0; y < HORIZONTE; y++) {
-            filas[y] = colorCielo(c, y);
-        }
-        for (var y = HORIZONTE; y < ANCHO; y++) {
-            filas[y] = mezclar(c[4], 0x04070D, (y - HORIZONTE) / 187.0);
+        var filas = new [SUELO_Y - CIELO_Y];
+        for (var i = 0; i < filas.size(); i++) {
+            filas[i] = colorCielo(c, i.toFloat() / (HORIZONTE - CIELO_Y));
         }
         _filas = filas;
-        _colores = c;
+        _montes = [mezclar(c[1], c[3], 0.62), mezclar(c[3], 0, 0.25), mezclar(c[3], 0, 0.55)];
         _estrellas = estrellas;
     }
 
-    function dibujarFondo(dc, minuto, orto, ocaso) {
-        var c = _colores;
-        for (var y = 0; y < ANCHO; y++) {
-            dc.setColor(_filas[y], Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(0, y, ANCHO, 1);
+    function dibujarFondo(dc) {
+        for (var i = 0; i < _filas.size(); i++) {
+            dc.setColor(_filas[i], Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(0, CIELO_Y + i, ANCHO, 1);
         }
+        dibujarMontes(dc, _lejos, _montes[0]);
+        dibujarMontes(dc, _medio, _montes[1]);
+        dibujarMontes(dc, _cerca, _montes[2]);
+
+        // Velo negro transparente: apaga el paisaje hacia los lados y hacia abajo,
+        // para que el color nunca llegue al borde de la pantalla
+        dc.drawBitmap(0, CIELO_Y, _iVelo);
 
         if (_estrellas > 0.05) {
-            for (var i = 0; i < ESTRELLAS.size(); i += 2) {
-                dc.setColor(mezclar(_filas[ESTRELLAS[i + 1]], C_BLANCO, 0.65 * _estrellas), Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(ESTRELLAS[i], ESTRELLAS[i + 1], 2, 2);
+            for (var i = 0; i < ESTRELLAS.size(); i++) {
+                var e = ESTRELLAS[i];
+                dc.setColor(mezclar(0, TONOS[e[4]], _estrellas * e[3] / 100.0), Graphics.COLOR_TRANSPARENT);
+                if (e[2] == 2) {
+                    dc.fillRectangle(e[0], e[1], 2, 2);
+                } else {
+                    dc.fillCircle(e[0], e[1], 1);
+                }
             }
         }
+    }
 
-        // El borde se funde a negro para que no se note el marco del reloj
-        dc.setPenWidth(2);
-        for (var i = 0; i < BORDE; i++) {
-            var opaco = (255 * (BORDE - i) / BORDE).toNumber();
-            dc.setStroke(Graphics.createColor(opaco, 0, 0, 0));
-            dc.drawCircle(CX, CX, CX - i);
+    function dibujarMontes(dc, trozos, color) {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < trozos.size(); i++) {
+            dc.fillPolygon(trozos[i]);
         }
+    }
 
-        // Arco y horizonte
-        dc.setPenWidth(3);
-        dc.setColor(mezclar(c[1], C_BLANCO, 0.35), Graphics.COLOR_TRANSPARENT);
-        dc.drawArc(CX, HORIZONTE, RADIO, Graphics.ARC_CLOCKWISE, 180, 0);
-        dc.setColor(mezclar(c[3], C_BLANCO, 0.4), Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(BORDE, HORIZONTE - 1, ANCHO - 2 * BORDE, 2);
+    // Un polígono admite 64 puntos como mucho, así que cada fila de montañas
+    // se parte en trozos que se solapan un poco
+    function poligonos(alturas) {
+        var trozos = [];
+        for (var ini = 0; ini < 64; ini += 21) {
+            var fin = (ini + 22 > 64) ? 64 : ini + 22;
+            var p = [[punto(ini), SUELO_Y]];
+            for (var i = ini; i <= fin; i++) {
+                p.add([punto(i), alturas[i]]);
+            }
+            p.add([punto(fin), SUELO_Y]);
+            trozos.add(p);
+        }
+        return trozos;
+    }
 
-        // Parte recorrida: del amanecer al ocaso, o del ocaso al amanecer
-        var dia = esDeDia(minuto, orto, ocaso);
-        var total = dia ? (ocaso - orto) : (1440 - ocaso + orto);
-        var hecho = dia ? (minuto - orto) : ((minuto - ocaso + 1440) % 1440);
-        var p = hecho.toFloat() / total;
-        var grados = 180.0 * (1.0 - p);
-        dc.setColor(dia ? C_SOL : C_LUNA, Graphics.COLOR_TRANSPARENT);
-        if (p > 0.01) {
-            dc.drawArc(CX, HORIZONTE, RADIO, Graphics.ARC_CLOCKWISE, 180, grados);
-        }
-        var rad = Math.toRadians(grados);
-        var x = CX + RADIO * Math.cos(rad);
-        var y2 = HORIZONTE - RADIO * Math.sin(rad);
-        if (dia) {
-            dc.drawBitmap((x - 21).toNumber(), (y2 - 21).toNumber(), _iSol);
-        } else {
-            dc.drawBitmap((x - 14).toNumber(), (y2 - 13).toNumber(), _iLuna);
-        }
+    function punto(i) {
+        return (i * ANCHO / 64).toNumber();
     }
 
     function dibujarHora(dc, ahora) {
+        dc.setColor(C_HORA, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(HORA_X, 158 - BASE_HORA, _fHora, textoHora(ahora.hour), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setColor(C_BLANCO, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(HORA_X, 262 - BASE_HORA, _fMinuto, ahora.min.format("%02d"), Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(C_FECHA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(CX, 80 - BASE_DATO, _fDato, textoFecha(), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(C_BLANCO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(CX, 185 - BASE_HORA, _fHora, textoHora(ahora.hour * 60 + ahora.min), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(CX, 356 - BASE_FECHA, _fFecha, textoFecha(), Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // Amanecer, tiempo y ocaso, justo bajo el horizonte
-    function dibujarTiempo(dc, minuto, orto, ocaso) {
-        var dia = esDeDia(minuto, orto, ocaso);
-        var tOrto = (_orto != null) ? textoHora(_orto) : "--";
-        var tOcaso = (_ocaso != null) ? textoHora(_ocaso) : "--";
-        dc.setColor(dia ? C_SOL : C_LUNA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(50, 225 - BASE_SOL, _fSol, dia ? tOrto : tOcaso, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(340, 225 - BASE_SOL, _fSol, dia ? tOcaso : tOrto, Graphics.TEXT_JUSTIFY_CENTER);
-
-        // Icono, temperatura, máxima y mínima, y lluvia.
-        // Se centra según lo que ocupe cada texto.
-        var actual = textoGrados(_temp);
-        var extremos = textoGrados(_max) + " / " + textoGrados(_min);
-        var lluvia = (_lluvia != null) ? _lluvia.toString() + "%" : "--";
-        var a1 = dc.getTextWidthInPixels(actual, _fTemp);
-        var a2 = dc.getTextWidthInPixels(extremos, _fDato);
-        var a3 = dc.getTextWidthInPixels(lluvia, _fDato);
-        var x = CX - ((34 + 5 + a1 + 20 + a2 + 20 + 16 + 3 + a3) / 2).toNumber();
-        dc.drawBitmap(x, 236, iconoTiempo(dia));
-        x += 39;
-        dc.setColor(C_BLANCO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 261 - BASE_TEMP, _fTemp, actual, Graphics.TEXT_JUSTIFY_LEFT);
-        x += a1 + 20;
-        dc.setColor(C_SUAVE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 260 - BASE_DATO, _fDato, extremos, Graphics.TEXT_JUSTIFY_LEFT);
-        x += a2 + 20;
-        dc.drawBitmap(x, 240, _iGota);
-        x += 19;
-        dc.setColor(C_LLUVIA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 260 - BASE_DATO, _fDato, lluvia, Graphics.TEXT_JUSTIFY_LEFT);
-    }
-
-    // Batería corporal, pulso y pasos, con su icono debajo
-    function dibujarDatos(dc) {
+    // Columna de la derecha: pulso, pasos, batería corporal y temperatura
+    function dibujarDatos(dc, dia) {
         var n = ActivityMonitor.getInfo().steps;
         var pasos = "--";
         if (n != null) {
             pasos = (n < 1000) ? n.toString()
                 : (n / 1000).toNumber().toString() + "." + (n % 1000).format("%03d");
         }
-        var textos = [texto(_body), texto(pulso()), pasos];
-        var colores = [C_BODY, C_BLANCO, C_BLANCO];
-        var iconos = [_iRayo, _iCorazon, _iPasos];
-        var mitades = [11, 12, 10];
-        var altos = [14, 12, 14];
+        dibujarDato(dc, 107, _iCorazon, 15, 13, texto(pulso()), C_BLANCO);
+        dibujarDato(dc, 157, _iPasos, 12, 15, pasos, C_BLANCO);
+        dibujarDato(dc, 207, _iRayo, 13, 15, texto(_body), C_BODY);
+        dibujarDato(dc, 257, iconoTiempo(dia), 19, 16, textoGrados(_temp), C_BLANCO);
+    }
 
-        // Letra más pequeña si no caben (por ejemplo, con más de 10.000 pasos)
-        var fuente = _fGrande;
-        var base = BASE_GRANDE;
-        var hueco = 26;
-        var total = anchoDatos(dc, textos, fuente, hueco);
-        if (total > 278) {
-            fuente = _fMedia;
-            base = BASE_MEDIA;
-            hueco = 22;
-            total = anchoDatos(dc, textos, fuente, hueco);
-        }
-        var x = CX - (total / 2).toNumber();
-        for (var i = 0; i < 3; i++) {
-            var ancho = anchoDato(dc, textos[i], fuente);
-            var centro = x + (ancho / 2).toNumber();
-            dc.setColor(colores[i], Graphics.COLOR_TRANSPARENT);
-            dc.drawText(centro, 313 - base, fuente, textos[i], Graphics.TEXT_JUSTIFY_CENTER);
-            dc.drawBitmap(centro - mitades[i], 335 - altos[i], iconos[i]);
-            x += ancho + hueco;
-        }
+    // y = línea base del texto; mx, my = mitad del ancho y del alto del icono
+    function dibujarDato(dc, y, icono, mx, my, valor, color) {
+        dc.drawBitmap(ICONO_X - mx, y - 12 - my, icono);
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(DATO_X, y - BASE_DATO, _fDato, valor, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // ---- Ayudas ----
-
-    // Ancho de un dato, con un mínimo para que su icono no se junte con el de al lado
-    function anchoDato(dc, t, fuente) {
-        var a = dc.getTextWidthInPixels(t, fuente);
-        return (a < 40) ? 40 : a;
-    }
-
-    function anchoDatos(dc, textos, fuente, hueco) {
-        return anchoDato(dc, textos[0], fuente) + anchoDato(dc, textos[1], fuente)
-            + anchoDato(dc, textos[2], fuente) + 2 * hueco;
-    }
 
     function textoGrados(t) {
         if (t == null) {
@@ -439,15 +397,14 @@ class CieloView extends WatchUi.WatchFace {
         return (v != null) ? v.toString() : "--";
     }
 
-    function textoHora(m) {
-        var h = (m / 60).toNumber();
+    function textoHora(h) {
         if (!System.getDeviceSettings().is24Hour) {
             h = h % 12;
             if (h == 0) {
                 h = 12;
             }
         }
-        return h.toString() + ":" + (m % 60).format("%02d");
+        return h.toString();
     }
 
     function textoFecha() {
@@ -455,15 +412,18 @@ class CieloView extends WatchUi.WatchFace {
         return hoy.day.toString() + "/" + hoy.month.toString();
     }
 
-    function colorCielo(c, y) {
-        var t = y.toFloat() / HORIZONTE;
-        if (t < 0.5) {
-            return mezclar(c[0], c[1], t / 0.5);
+    // t = 0 arriba del resplandor (negro), t = 1 en el horizonte
+    function colorCielo(c, t) {
+        if (t < 0.35) {
+            return mezclar(0, c[0], t / 0.35 * 0.9);
         }
-        if (t < 0.85) {
-            return mezclar(c[1], c[2], (t - 0.5) / 0.35);
+        var color = c[2];
+        if (t < 0.75) {
+            color = mezclar(c[0], c[1], (t - 0.35) / 0.4);
+        } else if (t < 1.0) {
+            color = mezclar(c[1], c[2], (t - 0.75) / 0.25);
         }
-        return mezclar(c[2], c[3], (t - 0.85) / 0.15);
+        return mezclar(0, color, 0.9);
     }
 
     // Color intermedio entre a (t = 0) y b (t = 1)

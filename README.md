@@ -1,10 +1,10 @@
 # Dawn to Dusk
 
-Esfera digital para el Garmin Venu 4 de 41 mm, hecha con Connect IQ. El cielo cambia a lo largo del día según el amanecer y el ocaso, y el sol o la luna recorren el arco.
+Esfera digital para el Garmin Venu 4 de 41 mm, hecha con Connect IQ. Un paisaje de montañas sobre fondo negro cambia de color a lo largo del día según el amanecer y el ocaso, y de noche salen las estrellas.
 
 ![Dawn to Dusk a distintas horas del día](docs/preview.png)
 
-Muestra hora, fecha, amanecer y ocaso, temperatura actual, máxima y mínima, probabilidad de lluvia, batería corporal, pulso y pasos.
+Muestra hora, fecha, pulso, pasos, batería corporal, temperatura actual y un icono con el tiempo que hace.
 
 ## 1. Instalar (solo la primera vez)
 1. **Java** (17 o posterior): https://adoptium.net
@@ -34,7 +34,7 @@ Muestra hora, fecha, amanecer y ocaso, temperatura actual, máxima y mínima, pr
 ## Cambiar cosas
 En `source/CieloView.mc`, arriba del todo:
 - **Colores de los textos**: líneas que empiezan por `C_`.
-- **Colores del cielo**: `NOCHE`, `ALBA`, `AMANECER`, `DIA`, `MEDIODIA`, `ATARDECER`, `CREPUSCULO`.
+- **Colores del paisaje**: `NOCHE`, `ALBA`, `AMANECER`, `MANANA`, `DIA`, `TARDE`, `ATARDECER`, `CREPUSCULO`.
 - **Qué datos se ven**: función `dibujarDatos`.
 
 ## Si algo falla
