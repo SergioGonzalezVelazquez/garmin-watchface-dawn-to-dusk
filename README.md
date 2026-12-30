@@ -4,7 +4,7 @@ Esfera digital para el Garmin Venu 4 de 41 mm, hecha con Connect IQ. El cielo ca
 
 ![Dawn to Dusk a distintas horas del día](docs/preview.png)
 
-Muestra hora, fecha, amanecer y ocaso, tiempo, probabilidad de lluvia, batería corporal, sueño, recuperación, pulso y pasos.
+Muestra hora, fecha, amanecer y ocaso, temperatura actual, máxima y mínima, probabilidad de lluvia, batería corporal, pulso y pasos.
 
 ## 1. Instalar (solo la primera vez)
 1. **Java** (17 o posterior): https://adoptium.net
@@ -35,7 +35,7 @@ Muestra hora, fecha, amanecer y ocaso, tiempo, probabilidad de lluvia, batería 
 En `source/CieloView.mc`, arriba del todo:
 - **Colores de los textos**: líneas que empiezan por `C_`.
 - **Colores del cielo**: `NOCHE`, `ALBA`, `AMANECER`, `DIA`, `MEDIODIA`, `ATARDECER`, `CREPUSCULO`.
-- **Qué datos se ven**: función `dibujarEstado`.
+- **Qué datos se ven**: función `dibujarDatos`.
 
 ## Si algo falla
 Copia el texto del error de la pestaña Terminal o Problemas de VS Code y pégalo en el chat.

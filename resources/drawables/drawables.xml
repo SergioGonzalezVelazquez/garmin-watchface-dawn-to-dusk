@@ -9,6 +9,7 @@
     <bitmap id="Niebla" filename="niebla.png"/>
     <bitmap id="Viento" filename="viento.png"/>
     <bitmap id="Corazon" filename="corazon.png"/>
+    <bitmap id="Rayo" filename="rayo.png"/>
     <bitmap id="Pasos" filename="pasos.png"/>
     <bitmap id="Gota" filename="gota.png"/>
     <bitmap id="AstroSol" filename="astro_sol.png"/>

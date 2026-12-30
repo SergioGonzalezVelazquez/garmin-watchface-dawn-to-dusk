@@ -23,18 +23,18 @@ class CieloView extends WatchUi.WatchFace {
 
     // Distancia del borde superior del texto a su línea base, por fuente
     const BASE_HORA = 99;
-    const BASE_VALOR = 28;
-    const BASE_DATO = 24;
-    const BASE_SOL = 21;
-    const BASE_ETIQUETA = 19;
+    const BASE_GRANDE = 40;
+    const BASE_MEDIA = 32;
+    const BASE_TEMP = 30;
+    const BASE_DATO = 25;
+    const BASE_SOL = 19;
 
     // ---- Colores (cámbialos a tu gusto) ----
     const C_BLANCO = 0xFFFFFF;
     const C_FECHA = 0xF1EEEA;
-    const C_ETIQUETA = 0xB9C3CE;
+    const C_SUAVE = 0xDEDAD5;
     const C_LLUVIA = 0x9FD8FF;
     const C_BODY = 0x7FE0B0;
-    const C_SUENO = 0xC9B4FF;
     const C_SOL = 0xFFCB8A;
     const C_LUNA = 0xC3CEEB;
 
@@ -42,7 +42,7 @@ class CieloView extends WatchUi.WatchFace {
     const NOCHE      = [0x050817, 0x101638, 0x2A2550, 0x43315F, 0x12142B];
     const ALBA       = [0x060A1E, 0x14264F, 0x35507F, 0x8A7FA0, 0x111A2E];
     const AMANECER   = [0x16264D, 0x5A4A78, 0xB8655C, 0xFFC078, 0x2A2233];
-    const DIA        = [0x0A2342, 0x1B4E7C, 0x47718A, 0xD08E58, 0x14283B];
+    const DIA        = [0x0D3565, 0x2A679B, 0x4C88AE, 0x8FB3C4, 0x16304A];
     const MEDIODIA   = [0x0F3F73, 0x2468A0, 0x3F82B0, 0x8DBBD3, 0x16324A];
     const ATARDECER  = [0x1D1B45, 0x6B2F5C, 0xC4543C, 0xFFA24D, 0x2F1B30];
     const CREPUSCULO = [0x080C24, 0x232A5C, 0x5A3E72, 0xB0627A, 0x1C1833];
@@ -62,10 +62,12 @@ class CieloView extends WatchUi.WatchFace {
     var _filasMinuto = -1;
     var _fHora;
     var _fHoraFina;
-    var _fValor;
+    var _fGrande;
+    var _fMedia;
+    var _fTemp;
     var _fDato;
     var _fSol;
-    var _fEtiqueta;
+    var _iRayo;
     var _iCorazon;
     var _iPasos;
     var _iGota;
@@ -76,11 +78,11 @@ class CieloView extends WatchUi.WatchFace {
 
     // Datos que manda el reloj (null = todavía sin dato)
     var _body = null;
-    var _sueno = null;
-    var _recup = null;         // minutos
     var _orto = null;          // minutos desde medianoche
     var _ocaso = null;
     var _temp = null;
+    var _max = null;
+    var _min = null;
     var _lluvia = null;
     var _condicion = null;
     var _datosMinuto = -1;
@@ -92,10 +94,12 @@ class CieloView extends WatchUi.WatchFace {
     function onLayout(dc) {
         _fHora = WatchUi.loadResource(Rez.Fonts.Hora);
         _fHoraFina = WatchUi.loadResource(Rez.Fonts.HoraFina);
-        _fValor = WatchUi.loadResource(Rez.Fonts.Valor);
+        _fGrande = WatchUi.loadResource(Rez.Fonts.Grande);
+        _fMedia = WatchUi.loadResource(Rez.Fonts.Media);
+        _fTemp = WatchUi.loadResource(Rez.Fonts.Temp);
         _fDato = WatchUi.loadResource(Rez.Fonts.Dato);
         _fSol = WatchUi.loadResource(Rez.Fonts.Sol);
-        _fEtiqueta = WatchUi.loadResource(Rez.Fonts.Etiqueta);
+        _iRayo = WatchUi.loadResource(Rez.Drawables.Rayo);
         _iCorazon = WatchUi.loadResource(Rez.Drawables.Corazon);
         _iPasos = WatchUi.loadResource(Rez.Drawables.Pasos);
         _iGota = WatchUi.loadResource(Rez.Drawables.Gota);
@@ -124,10 +128,8 @@ class CieloView extends WatchUi.WatchFace {
         }
         var tipos = [
             Complications.COMPLICATION_TYPE_BODY_BATTERY,
-            Complications.COMPLICATION_TYPE_RECOVERY_TIME,
             Complications.COMPLICATION_TYPE_SUNRISE,
-            Complications.COMPLICATION_TYPE_SUNSET,
-            42   // COMPLICATION_TYPE_SLEEP_SCORE
+            Complications.COMPLICATION_TYPE_SUNSET
         ];
         for (var i = 0; i < tipos.size(); i++) {
             try {
@@ -158,8 +160,6 @@ class CieloView extends WatchUi.WatchFace {
 
     function leerDatos() {
         _body = leer(Complications.COMPLICATION_TYPE_BODY_BATTERY);
-        _recup = leer(Complications.COMPLICATION_TYPE_RECOVERY_TIME);
-        _sueno = leer(42);
         var s = leer(Complications.COMPLICATION_TYPE_SUNRISE);
         if (s != null) {
             _orto = (s / 60).toNumber() % 1440;
@@ -170,6 +170,8 @@ class CieloView extends WatchUi.WatchFace {
         }
 
         _temp = null;
+        _max = null;
+        _min = null;
         _lluvia = null;
         _condicion = null;
         var w = Weather.getCurrentConditions();
@@ -178,6 +180,8 @@ class CieloView extends WatchUi.WatchFace {
             var t = w.observationTime;
             if (t == null || Time.now().value() - t.value() < 10800) {
                 _temp = w.temperature;
+                _max = w.highTemperature;
+                _min = w.lowTemperature;
                 _lluvia = w.precipitationChance;
                 _condicion = w.condition;
             }
@@ -232,8 +236,7 @@ class CieloView extends WatchUi.WatchFace {
         dibujarFondo(dc, minuto, orto, ocaso);
         dibujarHora(dc, ahora);
         dibujarTiempo(dc, minuto, orto, ocaso);
-        dibujarEstado(dc);
-        dibujarActividad(dc);
+        dibujarDatos(dc);
     }
 
     // Pantalla siempre activa: fondo negro, trazo fino y un pequeño
@@ -248,8 +251,8 @@ class CieloView extends WatchUi.WatchFace {
     }
 
     function calcularFondo(minuto, orto, ocaso) {
-        var tiempos = [orto - 90, orto - 45, orto + 10, orto + 90, (orto + ocaso) / 2,
-                       ocaso - 120, ocaso - 25, ocaso + 25, ocaso + 90];
+        var tiempos = [orto - 90, orto - 45, orto + 10, orto + 60, (orto + ocaso) / 2,
+                       ocaso - 75, ocaso - 20, ocaso + 25, ocaso + 90];
         var paletas = [NOCHE, ALBA, AMANECER, DIA, MEDIODIA, DIA, ATARDECER, CREPUSCULO, NOCHE];
         var brillos = [1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.45, 1.0];
         var a = NOCHE;
@@ -343,75 +346,90 @@ class CieloView extends WatchUi.WatchFace {
         var tOrto = (_orto != null) ? textoHora(_orto) : "--";
         var tOcaso = (_ocaso != null) ? textoHora(_ocaso) : "--";
         dc.setColor(dia ? C_SOL : C_LUNA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(56, 230 - BASE_SOL, _fSol, dia ? tOrto : tOcaso, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(334, 230 - BASE_SOL, _fSol, dia ? tOcaso : tOrto, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(50, 225 - BASE_SOL, _fSol, dia ? tOrto : tOcaso, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(340, 225 - BASE_SOL, _fSol, dia ? tOcaso : tOrto, Graphics.TEXT_JUSTIFY_CENTER);
 
-        var grados = "--";
-        if (_temp != null) {
-            var t = _temp;
-            if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
-                t = t * 1.8 + 32;
-            }
-            grados = Math.round(t).toNumber().toString() + "°";
-        }
+        // Icono, temperatura, máxima y mínima, y lluvia.
+        // Se centra según lo que ocupe cada texto.
+        var actual = textoGrados(_temp);
+        var extremos = textoGrados(_max) + " / " + textoGrados(_min);
         var lluvia = (_lluvia != null) ? _lluvia.toString() + "%" : "--";
-
-        // Se centra según lo que ocupe cada texto
-        var a1 = dc.getTextWidthInPixels(grados, _fDato);
-        var a2 = dc.getTextWidthInPixels(lluvia, _fDato);
-        var x = CX - ((34 + 6 + a1 + 14 + 16 + 3 + a2) / 2).toNumber();
-        dc.drawBitmap(x, 208, iconoTiempo(dia));
-        x += 40;
+        var a1 = dc.getTextWidthInPixels(actual, _fTemp);
+        var a2 = dc.getTextWidthInPixels(extremos, _fDato);
+        var a3 = dc.getTextWidthInPixels(lluvia, _fDato);
+        var x = CX - ((34 + 5 + a1 + 20 + a2 + 20 + 16 + 3 + a3) / 2).toNumber();
+        dc.drawBitmap(x, 236, iconoTiempo(dia));
+        x += 39;
         dc.setColor(C_BLANCO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 231 - BASE_DATO, _fDato, grados, Graphics.TEXT_JUSTIFY_LEFT);
-        x += a1 + 14;
-        dc.drawBitmap(x, 211, _iGota);
+        dc.drawText(x, 261 - BASE_TEMP, _fTemp, actual, Graphics.TEXT_JUSTIFY_LEFT);
+        x += a1 + 20;
+        dc.setColor(C_SUAVE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, 260 - BASE_DATO, _fDato, extremos, Graphics.TEXT_JUSTIFY_LEFT);
+        x += a2 + 20;
+        dc.drawBitmap(x, 240, _iGota);
         x += 19;
         dc.setColor(C_LLUVIA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 231 - BASE_DATO, _fDato, lluvia, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x, 260 - BASE_DATO, _fDato, lluvia, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // Batería corporal, sueño y recuperación
-    function dibujarEstado(dc) {
-        var recup = "--";
-        if (_recup != null) {
-            recup = ((_recup + 59) / 60).toNumber().toString() + " h";
-        }
-        columna(dc, 95, texto(_body), "Body", C_BODY);
-        columna(dc, 195, texto(_sueno), "Sueño", C_SUENO);
-        columna(dc, 295, recup, "Recup.", C_BLANCO);
-    }
-
-    function columna(dc, x, valor, etiqueta, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 277 - BASE_VALOR, _fValor, valor, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(C_ETIQUETA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 298 - BASE_ETIQUETA, _fEtiqueta, etiqueta, Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
-    // Pulso y pasos
-    function dibujarActividad(dc) {
-        var p = texto(pulso());
+    // Batería corporal, pulso y pasos, con su icono debajo
+    function dibujarDatos(dc) {
         var n = ActivityMonitor.getInfo().steps;
-        var s = "--";
+        var pasos = "--";
         if (n != null) {
-            s = (n < 1000) ? n.toString()
+            pasos = (n < 1000) ? n.toString()
                 : (n / 1000).toNumber().toString() + "." + (n % 1000).format("%03d");
         }
-        var a1 = dc.getTextWidthInPixels(p, _fDato);
-        var a2 = dc.getTextWidthInPixels(s, _fDato);
-        var x = CX - ((18 + 5 + a1 + 18 + 18 + 5 + a2) / 2).toNumber();
-        dc.setColor(C_BLANCO, Graphics.COLOR_TRANSPARENT);
-        dc.drawBitmap(x, 325, _iCorazon);
-        x += 23;
-        dc.drawText(x, 343 - BASE_DATO, _fDato, p, Graphics.TEXT_JUSTIFY_LEFT);
-        x += a1 + 18;
-        dc.drawBitmap(x, 324, _iPasos);
-        x += 23;
-        dc.drawText(x, 343 - BASE_DATO, _fDato, s, Graphics.TEXT_JUSTIFY_LEFT);
+        var textos = [texto(_body), texto(pulso()), pasos];
+        var colores = [C_BODY, C_BLANCO, C_BLANCO];
+        var iconos = [_iRayo, _iCorazon, _iPasos];
+        var mitades = [11, 12, 10];
+        var altos = [14, 12, 14];
+
+        // Letra más pequeña si no caben (por ejemplo, con más de 10.000 pasos)
+        var fuente = _fGrande;
+        var base = BASE_GRANDE;
+        var hueco = 26;
+        var total = anchoDatos(dc, textos, fuente, hueco);
+        if (total > 278) {
+            fuente = _fMedia;
+            base = BASE_MEDIA;
+            hueco = 22;
+            total = anchoDatos(dc, textos, fuente, hueco);
+        }
+        var x = CX - (total / 2).toNumber();
+        for (var i = 0; i < 3; i++) {
+            var ancho = anchoDato(dc, textos[i], fuente);
+            var centro = x + (ancho / 2).toNumber();
+            dc.setColor(colores[i], Graphics.COLOR_TRANSPARENT);
+            dc.drawText(centro, 313 - base, fuente, textos[i], Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawBitmap(centro - mitades[i], 335 - altos[i], iconos[i]);
+            x += ancho + hueco;
+        }
     }
 
     // ---- Ayudas ----
+
+    // Ancho de un dato, con un mínimo para que su icono no se junte con el de al lado
+    function anchoDato(dc, t, fuente) {
+        var a = dc.getTextWidthInPixels(t, fuente);
+        return (a < 40) ? 40 : a;
+    }
+
+    function anchoDatos(dc, textos, fuente, hueco) {
+        return anchoDato(dc, textos[0], fuente) + anchoDato(dc, textos[1], fuente)
+            + anchoDato(dc, textos[2], fuente) + 2 * hueco;
+    }
+
+    function textoGrados(t) {
+        if (t == null) {
+            return "--";
+        }
+        if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
+            t = t * 1.8 + 32;
+        }
+        return Math.round(t).toNumber().toString() + "°";
+    }
 
     function esDeDia(minuto, orto, ocaso) {
         return minuto >= orto && minuto < ocaso;
