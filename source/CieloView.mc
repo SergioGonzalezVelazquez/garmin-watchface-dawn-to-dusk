@@ -17,9 +17,13 @@ class CieloView extends WatchUi.WatchFace {
     // ---- Medidas ----
     const ANCHO = 390;
     const CX = 195;
-    const CIELO_Y = 176;       // donde empieza el resplandor del cielo
-    const HORIZONTE = 288;
-    const SUELO_Y = 346;       // por debajo, todo negro
+    const CIELO_Y = 182;       // donde empieza el resplandor del cielo
+    const HORIZONTE = 299;     // línea del mar
+    const SUELO_Y = 350;       // por debajo, todo negro
+    const SOL_ANCHO = 128;     // lo que se aparta el sol del centro al salir y ponerse
+    const SOL_ALTO = 24;       // lo que sube a mediodía
+    const RADIO_SOL = 11;
+    const RADIO_LUNA = 11.5;
     const HORA_X = 134;        // centro de la hora y los minutos
     const ICONO_X = 243;       // centro de los iconos
     const DATO_X = 265;        // donde empiezan los datos
@@ -36,12 +40,15 @@ class CieloView extends WatchUi.WatchFace {
     const C_BLANCO = 0xFFFFFF;
     const C_HORA = 0xAEB4BB;
     const C_FECHA = 0xC9CDD2;
-    const C_BODY = 0x7FE0B0;
+    const C_SOL = 0xFFE7B0;
+    const C_LUNA = 0xEEF1FA;
+    const C_LUNA_SOMBRA = 0x262C4A;
+    const C_REFLEJO_LUNA = 0xC9D2F2;
     const C_LLUVIA = 0x9FD8FF;
     // Índice UV: bajo, moderado, alto y muy alto
     const C_UV = [0x7FE0B0, 0xFFD66B, 0xFFA24D, 0xFF6B5E];
 
-    // Paletas del paisaje: cielo alto, medio y horizonte; y color de las montañas
+    // Paletas: cielo alto, medio y horizonte; y color del mar
     const NOCHE      = [0x0C1230, 0x232C62, 0x4A5296, 0x161C42];
     const ALBA       = [0x1A1B48, 0x4F4480, 0xB07A98, 0x33284F];
     const AMANECER   = [0x7A4A7E, 0xFF9A6A, 0xFFD9A0, 0x5B3A5C];
@@ -51,25 +58,16 @@ class CieloView extends WatchUi.WatchFace {
     const ATARDECER  = [0x6A2A62, 0xF0603F, 0xFFC36B, 0x5A2648];
     const CREPUSCULO = [0x241A52, 0x7A3A72, 0xD07A78, 0x3A2048];
 
-    // Perfil de las montañas: altura cada 6,1 píxeles, de izquierda a derecha
-    const LEJOS = [
-        270, 272, 270, 275, 277, 280, 279, 280, 283, 286, 288, 291, 292, 289, 286, 287, 288,
-        292, 294, 292, 293, 289, 286, 287, 286, 283, 281, 276, 272, 268, 268, 261, 257, 259,
-        259, 254, 254, 258, 259, 260, 261, 261, 262, 267, 269, 269, 270, 269, 265, 268, 272,
-        274, 279, 280, 281, 281, 285, 285, 283, 280, 279, 278, 278, 277, 277
+    // Brillos del agua: x, y, ancho
+    const OLAS = [
+        [292, 310, 16], [233, 329, 27], [319, 306, 22], [248, 321, 14], [181, 306, 29], [314, 323, 16],
+        [329, 324, 28], [308, 321, 18], [224, 319, 13], [124, 332, 11], [36, 326, 16], [202, 320, 17],
+        [359, 310, 18], [89, 326, 16], [141, 330, 16], [210, 336, 12], [41, 311, 25], [229, 312, 17],
+        [80, 320, 11], [257, 335, 29], [270, 338, 10], [118, 338, 26], [160, 337, 22], [298, 314, 14]
     ];
-    const MEDIO = [
-        310, 311, 312, 310, 307, 302, 297, 297, 294, 298, 297, 299, 303, 301, 297, 296, 297,
-        296, 292, 289, 290, 287, 288, 283, 279, 278, 280, 279, 278, 278, 279, 281, 280, 285,
-        289, 289, 292, 291, 287, 287, 290, 289, 291, 291, 290, 295, 298, 299, 300, 299, 298,
-        297, 300, 300, 299, 297, 292, 292, 289, 290, 292, 288, 289, 286, 284
-    ];
-    const CERCA = [
-        332, 330, 330, 329, 326, 325, 324, 324, 322, 324, 326, 326, 325, 325, 326, 327, 328,
-        324, 319, 317, 313, 313, 311, 311, 308, 306, 306, 306, 307, 305, 304, 306, 306, 308,
-        308, 310, 311, 312, 312, 315, 315, 315, 314, 312, 309, 311, 313, 312, 312, 311, 310,
-        312, 313, 315, 317, 317, 318, 320, 323, 325, 326, 327, 326, 328, 330
-    ];
+
+    // Reflejo del sol o la luna, de arriba abajo: ancho y desvío
+    const REFLEJO = [[25, -3], [25, -3], [18, -1], [28, 2], [24, -2]];
 
     // Estrellas: x, y, tamaño, brillo (0-100) y tono (0 blanco, 1 azul, 2 cálido)
     const ESTRELLAS = [
@@ -85,12 +83,9 @@ class CieloView extends WatchUi.WatchFace {
     // ---- Estado ----
     var _reposo = false;
     var _filas = null;         // color de cada línea del cielo, se recalcula cada minuto
-    var _montes = [0, 0, 0];   // color de cada fila de montañas
+    var _colores = [0, 0, 0, 0];
     var _estrellas = 0.0;
     var _filasMinuto = -1;
-    var _lejos;
-    var _medio;
-    var _cerca;
     var _fHora;
     var _fMinuto;
     var _fFina;
@@ -103,6 +98,7 @@ class CieloView extends WatchUi.WatchFace {
     var _iCorazon;
     var _iPasos;
     var _iGota;
+    var _iBrisa;
     var _iRecuperacion;
     var _iVelo;
     var _iTiempo = null;
@@ -117,6 +113,7 @@ class CieloView extends WatchUi.WatchFace {
     var _min = null;
     var _lluvia = null;
     var _uv = null;
+    var _viento = null;        // metros por segundo
     var _recuperacion = null;  // minutos
     var _condicion = null;
     var _datosMinuto = -1;
@@ -134,15 +131,13 @@ class CieloView extends WatchUi.WatchFace {
         _fTemp = WatchUi.loadResource(Rez.Fonts.Temp);
         _fExtra = WatchUi.loadResource(Rez.Fonts.Extra);
         _fUv = WatchUi.loadResource(Rez.Fonts.Uv);
+        _iBrisa = WatchUi.loadResource(Rez.Drawables.Brisa);
         _iGota = WatchUi.loadResource(Rez.Drawables.Gota);
         _iRecuperacion = WatchUi.loadResource(Rez.Drawables.Recuperacion);
         _iRayo = WatchUi.loadResource(Rez.Drawables.Rayo);
         _iCorazon = WatchUi.loadResource(Rez.Drawables.Corazon);
         _iPasos = WatchUi.loadResource(Rez.Drawables.Pasos);
         _iVelo = WatchUi.loadResource(Rez.Drawables.Velo);
-        _lejos = poligonos(LEJOS);
-        _medio = poligonos(MEDIO);
-        _cerca = poligonos(CERCA);
         suscribir();
     }
 
@@ -214,6 +209,7 @@ class CieloView extends WatchUi.WatchFace {
         _min = null;
         _lluvia = null;
         _uv = null;
+        _viento = null;
         _condicion = null;
         var w = Weather.getCurrentConditions();
         if (w != null) {
@@ -225,6 +221,7 @@ class CieloView extends WatchUi.WatchFace {
                 _min = w.lowTemperature;
                 _lluvia = w.precipitationChance;
                 _uv = w.uvIndex;
+                _viento = w.windSpeed;
                 _condicion = w.condition;
             }
         }
@@ -276,6 +273,7 @@ class CieloView extends WatchUi.WatchFace {
             _filasMinuto = minuto;
         }
         dibujarFondo(dc);
+        dibujarAstro(dc, minuto, orto, ocaso);
         dibujarHora(dc, ahora);
         dibujarDatos(dc);
         dibujarTiempo(dc, esDeDia(minuto, orto, ocaso));
@@ -316,12 +314,12 @@ class CieloView extends WatchUi.WatchFace {
             c[i] = mezclar(a[i], b[i], f);
         }
 
-        var filas = new [SUELO_Y - CIELO_Y];
+        var filas = new [HORIZONTE - CIELO_Y];
         for (var i = 0; i < filas.size(); i++) {
             filas[i] = colorCielo(c, i.toFloat() / (HORIZONTE - CIELO_Y));
         }
         _filas = filas;
-        _montes = [mezclar(c[1], c[3], 0.62), mezclar(c[3], 0, 0.25), mezclar(c[3], 0, 0.55)];
+        _colores = c;
         _estrellas = estrellas;
     }
 
@@ -330,9 +328,16 @@ class CieloView extends WatchUi.WatchFace {
             dc.setColor(_filas[i], Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(0, CIELO_Y + i, ANCHO, 1);
         }
-        dibujarMontes(dc, _lejos, _montes[0]);
-        dibujarMontes(dc, _medio, _montes[1]);
-        dibujarMontes(dc, _cerca, _montes[2]);
+        // El mar, con unos brillos sueltos
+        var mar = mezclar(_colores[3], 0, 0.25);
+        dc.setColor(mar, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(0, HORIZONTE, ANCHO, SUELO_Y - HORIZONTE);
+        dc.setColor(mezclar(mar, _colores[2], 0.5), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(0, HORIZONTE, ANCHO, 1);
+        dc.setColor(mezclar(mar, _colores[1], 0.35), Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < OLAS.size(); i++) {
+            dc.fillRectangle(OLAS[i][0], OLAS[i][1], OLAS[i][2], 1);
+        }
 
         // Velo negro transparente: apaga el paisaje hacia los lados y hacia abajo,
         // para que el color nunca llegue al borde de la pantalla
@@ -351,31 +356,87 @@ class CieloView extends WatchUi.WatchFace {
         }
     }
 
-    function dibujarMontes(dc, trozos, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < trozos.size(); i++) {
-            dc.fillPolygon(trozos[i]);
+    // De día, el sol cruza el mar de izquierda a derecha, desde el amanecer hasta
+    // el ocaso. De noche hace lo mismo la luna, con la fase real de ese día.
+    function dibujarAstro(dc, minuto, orto, ocaso) {
+        var dia = esDeDia(minuto, orto, ocaso);
+        var total = dia ? (ocaso - orto) : (1440 - ocaso + orto);
+        var hecho = dia ? (minuto - orto) : ((minuto - ocaso + 1440) % 1440);
+        var angulo = Math.PI * hecho / total;
+        var altura = Math.sin(angulo);
+        var x = (CX - SOL_ANCHO * Math.cos(angulo)).toFloat();
+        var y = (HORIZONTE + 3 - SOL_ALTO * altura).toFloat();
+
+        var color = C_REFLEJO_LUNA;
+        var fuerza = 1.0;
+        var fase = 0.0;
+        if (dia) {
+            // Cerca del horizonte toma el color del cielo
+            var t = (altura - 0.25) / 0.4;
+            t = (t < 0) ? 0.0 : (t > 1) ? 1.0 : t;
+            color = mezclar(mezclar(_colores[2], C_BLANCO, 0.3), C_SOL, t);
+        } else {
+            fase = faseLuna();
+            fuerza = 0.25 + 0.75 * (1 - Math.cos(2 * Math.PI * fase)) / 2;
         }
+
+        // Reflejo en el agua: se apaga antes de llegar a los números de abajo.
+        // El fondo se calcula ya oscurecido por el velo, según lo lejos que esté del centro.
+        var lejos = (x - CX).abs() / CX;
+        var claro = (lejos < 0.4) ? 0.85 : 0.85 - (lejos - 0.4) * 1.9;
+        claro = (claro < 0) ? 0.0 : claro;
+        var mar = mezclar(0, mezclar(_colores[3], 0, 0.25), claro);
+        for (var i = 0; i < REFLEJO.size(); i++) {
+            var ancho = REFLEJO[i][0];
+            dc.setColor(mezclar(mar, color, fuerza * (0.6 - i * 0.12)), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle((x - ancho / 2 + REFLEJO[i][1]).toNumber(), HORIZONTE + 3 + (i * 3.4).toNumber(), ancho, 2);
+        }
+
+        // Lo que queda por debajo del horizonte no se ve
+        dc.setClip(0, 0, ANCHO, HORIZONTE);
+        if (dia) {
+            dc.setFill(Graphics.createColor(56, (color / 65536).toNumber() % 256, (color / 256).toNumber() % 256, color % 256));
+            dc.fillCircle(x, y, RADIO_SOL * 2);
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, RADIO_SOL);
+        } else {
+            dibujarLuna(dc, x, y, fase);
+        }
+        dc.clearClip();
     }
 
-    // Un polígono admite 64 puntos como mucho, así que cada fila de montañas
-    // se parte en trozos que se solapan un poco
-    function poligonos(alturas) {
-        var trozos = [];
-        for (var ini = 0; ini < 64; ini += 21) {
-            var fin = (ini + 22 > 64) ? 64 : ini + 22;
-            var p = [[punto(ini), SUELO_Y]];
-            for (var i = ini; i <= fin; i++) {
-                p.add([punto(i), alturas[i]]);
-            }
-            p.add([punto(fin), SUELO_Y]);
-            trozos.add(p);
+    // fase: 0 = nueva, 0.25 = cuarto creciente, 0.5 = llena, 0.75 = cuarto menguante
+    function dibujarLuna(dc, x, y, fase) {
+        var k = Math.cos(2 * Math.PI * fase);
+        if (k < -0.97) {
+            dc.setColor(C_LUNA, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x, y, RADIO_LUNA);
+            return;
         }
-        return trozos;
+        dc.setColor(C_LUNA_SOMBRA, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x, y, RADIO_LUNA);
+        if (k > 0.98) {
+            return;
+        }
+        // Zona iluminada: a la derecha si crece, a la izquierda si mengua
+        var lado = (fase < 0.5) ? 1 : -1;
+        var p = [];
+        for (var i = 0; i <= 12; i++) {
+            var a = Math.toRadians(-90 + i * 15);
+            p.add([(x + lado * RADIO_LUNA * Math.cos(a)).toFloat(), (y + RADIO_LUNA * Math.sin(a)).toFloat()]);
+        }
+        for (var i = 11; i > 0; i--) {
+            var a = Math.toRadians(-90 + i * 15);
+            p.add([(x + lado * k * RADIO_LUNA * Math.cos(a)).toFloat(), (y + RADIO_LUNA * Math.sin(a)).toFloat()]);
+        }
+        dc.setColor(C_LUNA, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon(p);
     }
 
-    function punto(i) {
-        return (i * ANCHO / 64).toNumber();
+    // Parte del ciclo lunar (0 a 1), contada desde la luna nueva del 6/1/2000 a las 18:14 UTC.
+    // Es una media: puede desviarse unas horas de la fase exacta.
+    function faseLuna() {
+        return ((Time.now().value() - 947182440) % 2551443) / 2551443.0;
     }
 
     function dibujarHora(dc, ahora) {
@@ -399,40 +460,43 @@ class CieloView extends WatchUi.WatchFace {
         var horas = (_recuperacion != null) ? ((_recuperacion + 59) / 60).toNumber().toString() + " h" : "--";
         dibujarDato(dc, 107, _iCorazon, 12, 11, texto(pulso()), C_BLANCO);
         dibujarDato(dc, 149, _iPasos, 10, 12, pasos, C_BLANCO);
-        dibujarDato(dc, 191, _iRayo, 10, 12, texto(_body), C_BODY);
+        dibujarDato(dc, 191, _iRayo, 10, 12, texto(_body), C_BLANCO);
         dibujarDato(dc, 233, _iRecuperacion, 12, 12, horas, C_BLANCO);
     }
 
-    // Abajo: icono, temperatura, máxima y mínima, y lluvia; y en otra línea el UV.
+    // Abajo: icono (si no está despejado), temperatura, máxima y mínima, y viento; y en otra línea, lluvia y UV.
     // Cada línea se centra según lo que ocupe.
     function dibujarTiempo(dc, dia) {
         var actual = textoGrados(_temp);
         var extremos = textoGrados(_max) + " / " + textoGrados(_min);
-        var lluvia = (_lluvia != null) ? _lluvia.toString() + "%" : "--";
         var a1 = dc.getTextWidthInPixels(actual, _fTemp);
         var a2 = dc.getTextWidthInPixels(extremos, _fExtra);
-        var a3 = dc.getTextWidthInPixels(lluvia, _fExtra);
-        var hueco = 15;
-        // Si no cabe (mucho frío y 100% de lluvia), se junta un poco
-        if (a1 + a2 + a3 > 160) {
+        var viento = textoViento();
+        var a3 = dc.getTextWidthInPixels(viento, _fExtra);
+        var hueco = 13;
+        // Con el cielo despejado no hay icono: ya se ve el sol o la luna
+        var icono = iconoTiempo(dia);
+        var total = ((icono != null) ? 39 : 0) + a1 + hueco + a2 + hueco + 22 + 3 + a3;
+        if (total > 254) {
+            // Números muy largos: se junta un poco para no tocar el borde
             hueco = 7;
-            extremos = textoGrados(_max) + "/" + textoGrados(_min);
-            a2 = dc.getTextWidthInPixels(extremos, _fExtra);
+            total -= 12;
         }
-        var x = CX - ((34 + 5 + a1 + hueco + a2 + hueco + 12 + 4 + a3) / 2).toNumber();
-        dc.drawBitmap(x, 314, iconoTiempo(dia));
-        x += 39;
+        var x = CX - (total / 2).toNumber();
+        if (icono != null) {
+            dc.drawBitmap(x, 314, icono);
+            x += 39;
+        }
         dc.setColor(C_BLANCO, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, 338 - BASE_TEMP, _fTemp, actual, Graphics.TEXT_JUSTIFY_LEFT);
         x += a1 + hueco;
         dc.setColor(C_FECHA, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, 337 - BASE_EXTRA, _fExtra, extremos, Graphics.TEXT_JUSTIFY_LEFT);
         x += a2 + hueco;
-        dc.drawBitmap(x, 319, _iGota);
-        x += 16;
-        dc.setColor(C_LLUVIA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 337 - BASE_EXTRA, _fExtra, lluvia, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawBitmap(x, 319, _iBrisa);
+        dc.drawText(x + 25, 337 - BASE_EXTRA, _fExtra, viento, Graphics.TEXT_JUSTIFY_LEFT);
 
+        var lluvia = (_lluvia != null) ? _lluvia.toString() + "%" : "--";
         var uv = "--";
         var color = C_FECHA;
         if (_uv != null) {
@@ -440,12 +504,20 @@ class CieloView extends WatchUi.WatchFace {
             uv = n.toString();
             color = C_UV[(n < 3) ? 0 : (n < 6) ? 1 : (n < 8) ? 2 : 3];
         }
-        var b1 = dc.getTextWidthInPixels("UV", _fUv);
-        x = CX - ((b1 + 6 + dc.getTextWidthInPixels(uv, _fExtra)) / 2).toNumber();
+        var b1 = dc.getTextWidthInPixels(lluvia, _fExtra);
+        var b2 = dc.getTextWidthInPixels("UV", _fUv);
+        var b3 = dc.getTextWidthInPixels(uv, _fExtra);
+        x = CX - ((12 + 4 + b1 + 16 + b2 + 5 + b3) / 2).toNumber();
+        dc.drawBitmap(x, 351, _iGota);
+        x += 16;
+        dc.setColor(C_LLUVIA, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, 369 - BASE_EXTRA, _fExtra, lluvia, Graphics.TEXT_JUSTIFY_LEFT);
+        x += b1 + 16;
         dc.setColor(C_FECHA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, 370 - BASE_UV, _fUv, "UV", Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x, 368 - BASE_UV, _fUv, "UV", Graphics.TEXT_JUSTIFY_LEFT);
+        x += b2 + 5;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + b1 + 6, 371 - BASE_EXTRA, _fExtra, uv, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x, 369 - BASE_EXTRA, _fExtra, uv, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // y = línea base del texto; mx, my = mitad del ancho y del alto del icono
@@ -465,6 +537,15 @@ class CieloView extends WatchUi.WatchFace {
             t = t * 1.8 + 32;
         }
         return Math.round(t).toNumber().toString() + "°";
+    }
+
+    // km/h, o millas por hora si el reloj usa millas
+    function textoViento() {
+        if (_viento == null) {
+            return "--";
+        }
+        var millas = System.getDeviceSettings().distanceUnits == System.UNIT_STATUTE;
+        return Math.round(_viento * (millas ? 2.237 : 3.6)).toNumber().toString();
     }
 
     function esDeDia(minuto, orto, ocaso) {
@@ -515,26 +596,25 @@ class CieloView extends WatchUi.WatchFace {
         return r * 65536 + g * 256 + z;
     }
 
-    // Icono según el estado del cielo (constantes Weather.CONDITION_*)
+    // Icono según el estado del cielo, o null si está despejado (constantes Weather.CONDITION_*)
     function iconoTiempo(dia) {
         var c = _condicion;
+        if (c == null || [0, 23, 40].indexOf(c) >= 0) {
+            return null;
+        }
         var id = Rez.Drawables.Nubes;
-        if (c != null) {
-            if ([0, 23, 40].indexOf(c) >= 0) {
-                id = dia ? Rez.Drawables.Despejado : Rez.Drawables.DespejadoNoche;
-            } else if ([1, 22, 52].indexOf(c) >= 0) {
-                id = dia ? Rez.Drawables.Parcial : Rez.Drawables.Nubes;
-            } else if ([3, 11, 13, 14, 15, 24, 25, 26, 27, 31, 45, 49].indexOf(c) >= 0) {
-                id = Rez.Drawables.Lluvia;
-            } else if ([4, 7, 10, 16, 17, 18, 19, 21, 34, 43, 44, 46, 47, 48, 50, 51].indexOf(c) >= 0) {
-                id = Rez.Drawables.Nieve;
-            } else if ([6, 12, 28, 41, 42].indexOf(c) >= 0) {
-                id = Rez.Drawables.Tormenta;
-            } else if ([8, 9, 29, 30, 33, 35, 37, 38, 39].indexOf(c) >= 0) {
-                id = Rez.Drawables.Niebla;
-            } else if ([5, 32, 36].indexOf(c) >= 0) {
-                id = Rez.Drawables.Viento;
-            }
+        if ([1, 22, 52].indexOf(c) >= 0) {
+            id = dia ? Rez.Drawables.Parcial : Rez.Drawables.Nubes;
+        } else if ([3, 11, 13, 14, 15, 24, 25, 26, 27, 31, 45, 49].indexOf(c) >= 0) {
+            id = Rez.Drawables.Lluvia;
+        } else if ([4, 7, 10, 16, 17, 18, 19, 21, 34, 43, 44, 46, 47, 48, 50, 51].indexOf(c) >= 0) {
+            id = Rez.Drawables.Nieve;
+        } else if ([6, 12, 28, 41, 42].indexOf(c) >= 0) {
+            id = Rez.Drawables.Tormenta;
+        } else if ([8, 9, 29, 30, 33, 35, 37, 38, 39].indexOf(c) >= 0) {
+            id = Rez.Drawables.Niebla;
+        } else if ([5, 32, 36].indexOf(c) >= 0) {
+            id = Rez.Drawables.Viento;
         }
         if (_iTiempo == null || _iTiempoId != id) {
             _iTiempo = WatchUi.loadResource(id);

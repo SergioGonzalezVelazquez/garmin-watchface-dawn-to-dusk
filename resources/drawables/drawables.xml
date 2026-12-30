@@ -1,6 +1,4 @@
 <drawables>
-    <bitmap id="Despejado" filename="despejado.png"/>
-    <bitmap id="DespejadoNoche" filename="despejado_noche.png"/>
     <bitmap id="Parcial" filename="parcial.png"/>
     <bitmap id="Nubes" filename="nubes.png"/>
     <bitmap id="Lluvia" filename="lluvia.png"/>
@@ -11,6 +9,7 @@
     <bitmap id="Corazon" filename="corazon.png"/>
     <bitmap id="Rayo" filename="rayo.png"/>
     <bitmap id="Pasos" filename="pasos.png"/>
+    <bitmap id="Brisa" filename="brisa.png"/>
     <bitmap id="Gota" filename="gota.png"/>
     <bitmap id="LauncherIcon" filename="icono.png"/>
     <bitmap id="Recuperacion" filename="recuperacion.png"/>
