@@ -4,4 +4,7 @@
     <font id="Fina" filename="fina.fnt" antialias="true"/>
     <font id="Dato" filename="dato.fnt" antialias="true"/>
     <font id="Fecha" filename="fecha.fnt" antialias="true"/>
+    <font id="Temp" filename="temp.fnt" antialias="true"/>
+    <font id="Extra" filename="extra.fnt" antialias="true"/>
+    <font id="Uv" filename="uv.fnt" antialias="true"/>
 </fonts>

@@ -11,6 +11,8 @@
     <bitmap id="Corazon" filename="corazon.png"/>
     <bitmap id="Rayo" filename="rayo.png"/>
     <bitmap id="Pasos" filename="pasos.png"/>
+    <bitmap id="Gota" filename="gota.png"/>
     <bitmap id="LauncherIcon" filename="icono.png"/>
+    <bitmap id="Recuperacion" filename="recuperacion.png"/>
     <bitmap id="Velo" filename="velo.png" packingFormat="png" dithering="none"/>
 </drawables>
